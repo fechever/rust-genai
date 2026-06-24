@@ -54,7 +54,13 @@ fn urlencode_path_segment(s: &str) -> String {
 	let mut out = String::with_capacity(s.len());
 	for b in s.bytes() {
 		match b {
-			b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => out.push(b as char),
+			// NOTE (mosaic fork): ':' added to the unreserved set. AWS Bedrock's
+			// bedrock-runtime path router expects the model-id colon (e.g.
+			// `...-v1:0`) literal in the path segment, matching the AWS SDKs and
+			// the documented Converse request syntax. Percent-encoding it to
+			// `%3A` makes Bedrock reject the request with 400 "The provided
+			// request is not valid". Upstream genai over-encodes it.
+			b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b':' => out.push(b as char),
 			_ => {
 				out.push('%');
 				out.push_str(&format!("{:02X}", b));
